@@ -21,8 +21,8 @@ class Quick_Book_Creator:
             response = f"Error explaining '{term}' in '{topic}': {e}"
         return response
 
-    def get_pillars(self, current_topic: str, topic_lineage_string: str, n: int = 10):
-        request = f"Return the {n} most important specific specialist terms used in relation to these topics {topic_lineage_string} ; no text except the terms in comma separated format without next lines or spaces."
+    def get_pillars(self, current_topic: str, topic_lineage_string: str, base: int = 10):
+        request = f"Return the {base} most important specific specialist terms used in relation to these topics {topic_lineage_string} ; no text except the terms in comma separated format without next lines or spaces."
         response = ""
         
         # DEBUG: Print right before the API call to confirm execution reaches here
@@ -53,41 +53,52 @@ class Quick_Book_Creator:
         time.sleep(1) # Original delay
         return pillar_list
     
-    def pillar_queue(self, main_topic, depth=2, max_topics_for_book=10):
+    def pillar_queue(self, main_topic, max_base=5, max_topics=10):
         topics_to_process = [(main_topic, main_topic)] # (current_topic, full_lineage_string)
 
         all_unique_topics_found = set([main_topic])
         final_book_topics = [main_topic] 
 
-        print(f"Starting pillar generation for '{main_topic}' with depth {depth} and targeting {max_topics_for_book} topics...")
+        print(f"Starting pillar generation for '{main_topic}' with depth {max_base} and targeting {max_topics} topics...")
 
         current_depth_level = 0
-        
-        while topics_to_process and current_depth_level < depth and len(final_book_topics) < max_topics_for_book:
+        while topics_to_process and len(final_book_topics) < max_topics:
             next_level_topics_to_process = []
             
             print(f"Processing depth level {current_depth_level + 1}...")
             
+            topics_left = max_topics - len(all_unique_topics_found)
+            base = 1
+            best = topics_left
+            for i in range(max_base):
+                current = topics_left - pow(i, len(topics_to_process))
+                if (current >= 0 and current < best):
+                    base = i
+
             for topic, lineage in topics_to_process:
-                if len(final_book_topics) >= max_topics_for_book:
+                if len(final_book_topics) >= max_topics:
                     break 
                 
                 print(f"Getting sub-pillars for '{topic}' with lineage: '{lineage}'...")
                 try:
-                    sub_pillars = self.get_pillars(topic, lineage)
+                    sub_pillars = self.get_pillars(topic, lineage, base)
                     
                     for sp in sub_pillars:
                         cleaned_sp = sp.strip()
-                        if cleaned_sp and cleaned_sp not in all_unique_topics_found:
-                            all_unique_topics_found.add(cleaned_sp)
-                            final_book_topics.append(cleaned_sp)
-                            
-                            new_lineage = f"{cleaned_sp}, {lineage}" 
-                            next_level_topics_to_process.append((cleaned_sp, new_lineage))
-                            
-                            if len(final_book_topics) >= max_topics_for_book:
-                                break
-                except Exception as e: # This try-except block handles errors from get_pillars
+                        if cleaned_sp:  # Check if cleaned_sp is non-empty
+                            # Convert to lowercase for case-insensitive comparison
+                            cleaned_sp_lower = cleaned_sp.lower()
+                            # Convert all_unique_topics_found to lowercase for comparison
+                            lowercase_topics = {t.lower() for t in all_unique_topics_found}
+                            if cleaned_sp_lower not in lowercase_topics:
+                                all_unique_topics_found.add(cleaned_sp)  # Store original case
+                                final_book_topics.append(cleaned_sp)  # Store original case
+                                new_lineage = f"{cleaned_sp}, {lineage}"
+                                next_level_topics_to_process.append((cleaned_sp, new_lineage))
+                                
+                                if len(final_book_topics) >= max_topics:
+                                    break
+                except Exception as e:  # This try-except block handles errors from get_pillars
                     print(f"Error processing topic '{topic}': {e}")
             
             current_depth_level += 1

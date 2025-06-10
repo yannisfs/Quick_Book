@@ -53,14 +53,6 @@ class QuickBookGUI(ctk.CTk):
         self.topic_entry = ctk.CTkEntry(self.main_frame, placeholder_text="e.g., Artificial Intelligence")
         self.topic_entry.grid(row=1, column=0, padx=10, pady=(0, 10), sticky="ew")
 
-        self.depth_label = ctk.CTkLabel(self.main_frame, text="Pillar Generation Depth:")
-        self.depth_label.grid(row=2, column=0, padx=10, pady=(10, 0), sticky="w")
-        self.depth_slider = ctk.CTkSlider(self.main_frame, from_=1, to=3, number_of_steps=2, command=self.update_depth_label)
-        self.depth_slider.set(2)
-        self.depth_slider.grid(row=3, column=0, padx=10, pady=(0, 10), sticky="ew")
-        self.depth_value_label = ctk.CTkLabel(self.main_frame, text=f"Depth: {int(self.depth_slider.get())}")
-        self.depth_value_label.grid(row=4, column=0, padx=10, pady=(0, 10), sticky="w")
-
         self.max_topics_label = ctk.CTkLabel(self.main_frame, text="Max Topics for Book:")
         self.max_topics_label.grid(row=5, column=0, padx=10, pady=(10, 0), sticky="w")
         self.max_topics_entry = ctk.CTkEntry(self.main_frame, placeholder_text="e.g., 10 (min 1)")
@@ -73,14 +65,14 @@ class QuickBookGUI(ctk.CTk):
         self.button_frame.grid_columnconfigure((0, 1), weight=1)
 
         self.generate_pdf_button = ctk.CTkButton(self.button_frame, text="Generate PDF", command=self.generate_pdf_action)
-        self.generate_pdf_button.grid(row=0, column=0, padx=(0, 5), pady=5, sticky="ew")
+        self.generate_pdf_button.grid(row=0, column=0, padx=(0, 5), pady=5, sticky="nsew")
 
         self.generate_tree_button = ctk.CTkButton(self.button_frame, text="Generate Term Tree", command=self.generate_tree_action)
         self.generate_tree_button.grid(row=0, column=1, padx=(5, 0), pady=5, sticky="ew")
 
         # Status output
         self.status_label = ctk.CTkLabel(self.main_frame, text="Status: Ready", wraplength=700, justify="left", fg_color="transparent")
-        self.status_label.grid(row=8, column=0, padx=10, pady=(10, 0), sticky="nsew")
+        self.status_label.grid(row=8, column=0, padx=10, pady=(10, 0), sticky="ew")
         
         # Initialize backend clients - these will be re-initialized after API key changes
         self.gemini_client = None
@@ -169,9 +161,6 @@ class QuickBookGUI(ctk.CTk):
         self.update_status("Status: API Key saved and reloaded.", "green")
         self.settings_window.destroy() # Close settings window
 
-    def update_depth_label(self, value):
-        self.depth_value_label.configure(text=f"Depth: {int(value)}")
-
     def update_status(self, message, color="white"):
         self.status_label.configure(text=message, text_color=color)
         self.update_idletasks()
@@ -180,13 +169,11 @@ class QuickBookGUI(ctk.CTk):
         self.generate_pdf_button.configure(state=state)
         self.generate_tree_button.configure(state=state)
         self.topic_entry.configure(state=state)
-        self.depth_slider.configure(state=state)
         self.max_topics_entry.configure(state=state)
 
     def generate_pdf_action(self):
         main_topic = self.topic_entry.get().strip()
-        depth = int(self.depth_slider.get())
-        
+        max_base = 5
         try:
             max_topics = int(self.max_topics_entry.get().strip())
             if max_topics < 1:
@@ -209,11 +196,11 @@ class QuickBookGUI(ctk.CTk):
         self._set_buttons_state("disabled")
         self.update_status("Status: Generating PDF... This may take a while.", "blue")
         
-        threading.Thread(target=self._generate_pdf_task, args=(main_topic, depth, max_topics)).start()
+        threading.Thread(target=self._generate_pdf_task, args=(main_topic, max_base, max_topics)).start()
 
-    def _generate_pdf_task(self, main_topic, depth, max_topics):
+    def _generate_pdf_task(self, main_topic, max_base , max_topics):
         try:
-            pillars_graph = self.qb_creator.pillar_queue(main_topic, depth, max_topics_for_book=max_topics)
+            pillars_graph = self.qb_creator.pillar_queue(main_topic, max_base, max_topics)
             
             topics_for_pdf = pillars_graph 
 
@@ -244,8 +231,8 @@ class QuickBookGUI(ctk.CTk):
 
     def generate_tree_action(self):
         main_topic = self.topic_entry.get().strip()
-        depth = int(self.depth_slider.get())
-
+        max_base = 5
+        max_topics = int(self.max_topics_entry.get().strip())
         if not main_topic:
             messagebox.showerror("Input Error", "Please enter a main topic.")
             return
@@ -259,9 +246,9 @@ class QuickBookGUI(ctk.CTk):
         self._set_buttons_state("disabled")
         self.update_status("Status: Generating Term Tree... This may take a while.", "blue")
         
-        threading.Thread(target=self._generate_tree_task, args=(main_topic, depth)).start()
+        threading.Thread(target=self._generate_tree_task, args=(main_topic, max_base, max_topics)).start()
 
-    def _generate_tree_task(self, main_topic, depth):
+    def _generate_tree_task(self, main_topic, max_base, max_topics):
         try:
             output_filename = filedialog.asksaveasfilename(
                 defaultextension=".png",
@@ -272,7 +259,7 @@ class QuickBookGUI(ctk.CTk):
                 self.update_status("Status: Term tree generation cancelled by user.", "red")
                 return
 
-            self.term_visualizer.generate_and_visualize_tree(main_topic, depth, output_filename)
+            self.term_visualizer.generate_and_visualize_tree(main_topic, max_base, max_topics, output_filename)
             self.update_status(f"Status: Term tree visualization saved to {output_filename}", "green")
 
         except Exception as e:
