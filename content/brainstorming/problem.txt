@@ -1,0 +1,29 @@
+
+5 hoch n; n = 3
+(topic, sub_1, sub_2, sub_3, sub_4, sub_5, sub_1_1, sub1_2, sub_1_3, sub_1_4, sub_1_5, sub_2_1, sub_2_2, sub_2_3...)
+
+(topic,(sub1,(sub1_1, sub1_2, sub1_3, sub1_4, sub1_5), sub_2,(sub2_1, sub2_2, sub2_3, sub2_4, sub2_5), sub3, ...))
+
+topic = topic
+topic = sub_1
+topic = sub_2
+topic = sub_3
+topic = sub_4
+topic = sub_5
+topic = sub_1_1
+topic = sub_1_2
+...
+
+topic = topic
+topic = topic + " and " + sub_1
+topic = topic + " and " + sub_2
+topic = topic + " and " + sub_3
+topic = topic + " and " + sub_4
+topic = topic + " and " + sub_5
+topic = topic + ", " + sub_1 + " and " + sub_1_1
+...
+
+5 hoch n :=:  n = 5
+topic = topic + sub_1 + sub_1_1 + sub_1_1_1 + sub_1_1_1_1
+
+Return the 5 most important specific specialist terms used in relation of {topic}; no text except the terms in comma separated format without next lines or space

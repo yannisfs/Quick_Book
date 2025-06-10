@@ -1,0 +1,38 @@
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Distribution and build artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# IDE specific files
+.idea/
+.vscode/
+
+# Operating System specific files
+.DS_Store
+
+# Sensitive files
+.env
+
+# Log files
+*.log
+
+# Generated output files
+*.pdf
+*.png
+
+# Project-specific generated directories
+books/
+responses/
+testing/
