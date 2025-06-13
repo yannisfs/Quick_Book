@@ -14,6 +14,7 @@ class Quick_Book_Creator:
     def explain(self, topic, term):
         request = f"Explain the term {term} in the context of {topic} as an expert in the area of {topic}."
         response = ""
+        
         try:
             response = self.client.generate_content(request)
         except Exception as e:
@@ -37,13 +38,12 @@ class Quick_Book_Creator:
                 print(f"DEBUG: Gemini client returned an error string: {response}")
                 # Raise an exception to be caught by the calling method (pillar_queue)
                 raise Exception(f"Gemini content generation failed: {response}")
-
         except Exception as e:
             # This catches exceptions raised by self.client.generate_content OR the raise above
             print(f"DEBUG: Error getting pillars for '{current_topic}' with lineage '{topic_lineage_string}': {e}")
             return [] # Return empty list on error for this problematic pillar
         
-        # print(f"DEBUG: Raw response for '{current_topic}': '{response}'") # Can uncomment for more raw output
+        print(f"DEBUG: Raw response for '{current_topic}': '{response}'") # Can uncomment for more raw output
 
         response = response.strip("\n")
         pillar_list = [p.strip() for p in response.split(",") if p.strip()]
